@@ -13,6 +13,14 @@ const { GAME_SUPER_ADMIN_CONSTANTS } = require("./game.super-admin.constants");
 // In-memory status store for zero-migration DB fallback
 const inMemoryGameStatus = new Map();
 
+// Short-lived in-memory cache for read-heavy game status/metadata lookups (invalidated on write)
+const GAME_CACHE_TTL_MS = 30 * 1000;
+const gameCache = new Map();
+
+function clearGameCache() {
+  gameCache.clear();
+}
+
 async function listGames() {
   const dbGames = (await repository.findAllGames()) || [];
   const allMetadata = getAllGameMetadata();
@@ -45,6 +53,12 @@ async function listGames() {
 }
 
 async function getGame(gameId) {
+  const cacheKey = String(gameId || "").toLowerCase();
+  const cached = cacheKey ? gameCache.get(cacheKey) : null;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
   const dbGame = await repository.findGameById(gameId);
   const metadata = getGameMetadataByCode(gameId) || getGameMetadataBySlug(gameId);
 
@@ -52,26 +66,30 @@ async function getGame(gameId) {
     throw new NotFoundError("Game not found", GAME_SUPER_ADMIN_CONSTANTS.ERROR_CODES.GAME_NOT_FOUND);
   }
 
-  if (dbGame) {
-    return mapper.mapGame(dbGame, metadata);
+  const mapped = dbGame
+    ? mapper.mapGame(dbGame, metadata)
+    : mapper.mapGame(
+        {
+          id: metadata.id,
+          code: metadata.code,
+          name: metadata.name,
+          description: metadata.description,
+          isActive: inMemoryGameStatus.get(metadata.code) ?? inMemoryGameStatus.get(metadata.id) ?? true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        metadata
+      );
+
+  if (cacheKey) {
+    gameCache.set(cacheKey, { data: mapped, expiresAt: Date.now() + GAME_CACHE_TTL_MS });
   }
 
-  const memoryStatus = inMemoryGameStatus.get(metadata.code) ?? inMemoryGameStatus.get(metadata.id) ?? true;
-  return mapper.mapGame(
-    {
-      id: metadata.id,
-      code: metadata.code,
-      name: metadata.name,
-      description: metadata.description,
-      isActive: memoryStatus,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    metadata
-  );
+  return mapped;
 }
 
 async function updateGameStatus(gameId, isActive) {
+  clearGameCache();
   let dbGame = await repository.findGameById(gameId);
   const metadata = getGameMetadataByCode(gameId) || getGameMetadataBySlug(gameId);
 
@@ -180,6 +198,8 @@ async function updateCompanyGameStatus(companyId, gameId, status) {
     throw new BadRequestError("Company ID and Game ID are required.");
   }
 
+  clearGameCache();
+
   const normalizedStatus = status === "Active" || status === true ? "Active" : "Inactive";
   
   // Find or create Game in DB
@@ -226,6 +246,8 @@ async function bulkUpdateCompanyGameStatus(companyIds, gameId, status) {
   if (!Array.isArray(companyIds) || companyIds.length === 0 || !gameId) {
     throw new BadRequestError("Valid companyIds array and gameId are required.");
   }
+
+  clearGameCache();
 
   const normalizedStatus = status === "Active" || status === true ? "Active" : "Inactive";
 

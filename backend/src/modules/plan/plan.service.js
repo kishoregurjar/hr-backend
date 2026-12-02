@@ -139,6 +139,17 @@ const getEffectivePlanLimits = async (company, tx = prisma, preloadedSubscriptio
   };
 };
 
+const PLAN_STATUS_CACHE_TTL_MS = 15 * 1000;
+const planStatusCache = new Map();
+
+const clearPlanStatusCache = (companyId) => {
+  if (companyId) {
+    planStatusCache.delete(companyId);
+  } else {
+    planStatusCache.clear();
+  }
+};
+
 /**
  * Checks whether a company's plan has expired or been cancelled.
  * Automatically transitions status in DB if past planExpiresAt or subscription endDate.
@@ -154,6 +165,7 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
     currentStatus === COMPANY_PLAN_STATUS.EXPIRED ||
     currentStatus === COMPANY_PLAN_STATUS.CANCELLED
   ) {
+    if (company.id) clearPlanStatusCache(company.id);
     return {
       isExpired: true,
       status: currentStatus,
@@ -162,6 +174,7 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
   }
 
   const now = new Date();
+  const nowMs = now.getTime();
 
   // Fast-path: If company is active and expiration is comfortably in the future, avoid querying DB
   if (
@@ -172,7 +185,16 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
     return { isExpired: false, status: currentStatus };
   }
 
+  const canUseCache = Boolean(company.id && tx === prisma && preloadedSubscription === undefined);
+  if (canUseCache) {
+    const cached = planStatusCache.get(company.id);
+    if (cached && cached.expiresAt > nowMs) {
+      return cached.result;
+    }
+  }
+
   // Check active subscription expiration if present
+  let resolvedActiveSubscription = preloadedSubscription;
   if (company.id) {
     try {
       const activeSubscription =
@@ -185,6 +207,7 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
               },
               orderBy: { createdAt: "desc" },
             });
+      resolvedActiveSubscription = activeSubscription;
 
       if (activeSubscription && activeSubscription.endDate <= now) {
         const newStatus = activeSubscription.isTrial
@@ -202,6 +225,7 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
         });
 
         company.planStatus = newStatus;
+        clearPlanStatusCache(company.id);
 
         try {
           const socketService = require("../../socket/socket.service");
@@ -234,6 +258,7 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
           data: { planStatus: newStatus },
         });
         company.planStatus = newStatus;
+        if (company.id) clearPlanStatusCache(company.id);
 
         try {
           const socketService = require("../../socket/socket.service");
@@ -251,7 +276,18 @@ const checkCompanyPlanStatus = async (company, tx = prisma, preloadedSubscriptio
     }
   }
 
-  return { isExpired: false, status: currentStatus };
+  const activeResult = { isExpired: false, status: currentStatus };
+  if (canUseCache) {
+    const subEndMs = resolvedActiveSubscription?.endDate
+      ? new Date(resolvedActiveSubscription.endDate).getTime()
+      : Number.POSITIVE_INFINITY;
+    const cacheExpiresAt = Math.min(nowMs + PLAN_STATUS_CACHE_TTL_MS, subEndMs);
+    if (cacheExpiresAt > nowMs) {
+      planStatusCache.set(company.id, { result: activeResult, expiresAt: cacheExpiresAt });
+    }
+  }
+
+  return activeResult;
 };
 
 /**
@@ -756,6 +792,7 @@ const startDemoTrial = async (companyId, actorRole, tx = prisma) => {
   }
 
   // Invalidate in-memory caches
+  clearPlanStatusCache(companyId);
   try {
     const { clearCompanyContextCache } = require("../company/company.context");
     const { clearUserCache } = require("../../middleware/requireAuth");
@@ -1351,6 +1388,7 @@ const assignCompanyPlan = async (companyId, payload, tx = prisma) => {
     console.warn("[assignCompanyPlan] Subscription table fallback:", subErr.message);
   }
 
+  clearPlanStatusCache(companyId);
   return updatedCompany;
 };
 
@@ -1556,6 +1594,7 @@ const registerDemoCompany = async (payload) => {
 module.exports = {
   getEffectivePlanLimits,
   checkCompanyPlanStatus,
+  clearPlanStatusCache,
   assertCompanyPlanActive,
   getCompanyUsage,
   assertCanAddHrSeat,

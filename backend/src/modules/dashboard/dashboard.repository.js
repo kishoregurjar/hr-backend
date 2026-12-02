@@ -2,63 +2,50 @@
 
 const { prisma } = require("../../config/prisma");
 
+const sumGroupedCounts = (rows, targetStatus = null) =>
+  rows.reduce((sum, row) => {
+    const count = row?._count?._all ?? 0;
+    return targetStatus === null || row.status === targetStatus ? sum + count : sum;
+  }, 0);
+
 /**
- * Get aggregated dashboard statistics in a single parallel query batch
+ * Get aggregated dashboard statistics using 2 parallel query waves + SQL groupBy
  */
 async function getDashboardOverviewData({ userId, companyId }, db = prisma) {
-  // 1. Fetch assessments created by the user first to obtain valid assessment IDs
-  const userAssessments = companyId
-    ? await db.assessment.findMany({
-      where: {
-        isQuarantined: false,
-        OR: [
-          { companyId },
-          {
-            companyId: null,
-            createdBy: {
-              companyMembers: {
-                some: { companyId },
+  // Wave 1: Fetch independent tenant & user datasets concurrently
+  const [userAssessments, userMailbox, totalCandidates, recentCandidates] = await Promise.all([
+    companyId
+      ? db.assessment.findMany({
+          where: {
+            isQuarantined: false,
+            OR: [
+              { companyId },
+              {
+                companyId: null,
+                createdBy: {
+                  companyMembers: {
+                    some: { companyId },
+                  },
+                },
               },
-            },
+            ],
           },
-        ],
-      },
-      select: { id: true, status: true },
-    })
-    : [];
+          select: { id: true, status: true },
+        })
+      : [],
 
-  const assessmentIds = userAssessments.map((a) => a.id);
-  const totalAssessments = userAssessments.length;
-  const activeAssessments = userAssessments.filter(
-    (a) => a.status === "ACTIVE" || a.status === "PUBLISHED"
-  ).length;
+    userId
+      ? db.userMailbox.findUnique({
+          where: { userId },
+          select: {
+            email: true,
+            isSyncActive: true,
+            lastSyncedAt: true,
+            lastError: true,
+          },
+        })
+      : null,
 
-  // 2. Fetch user's connected mailbox to scope email parsed resumes
-  const userMailbox = userId
-    ? await db.userMailbox.findUnique({
-      where: { userId },
-      select: {
-        email: true,
-        isSyncActive: true,
-        lastSyncedAt: true,
-        lastError: true,
-      },
-    })
-    : null;
-
-  // 3. Parallel query execution with 100% valid Prisma where clauses
-  const [
-    totalCandidates,
-    parsedResumesCount,
-    totalInvitations,
-    pendingInvitations,
-    completedInvitations,
-    totalAttempts,
-    inProgressAttempts,
-    submittedAttempts,
-    recentCandidates,
-  ] = await Promise.all([
-    // Total Candidates (Strictly filtered by companyId or companyCandidates)
     companyId
       ? db.candidateProfile.count({
           where: {
@@ -70,71 +57,6 @@ async function getDashboardOverviewData({ userId, companyId }, db = prisma) {
         })
       : 0,
 
-    // Parsed Resumes Count (Scoped to user's connected mailbox)
-    userMailbox?.email
-      ? db.inboundEmailEvent.count({
-        where: {
-          recipientEmail: userMailbox.email,
-          status: "COMPLETED",
-        },
-      })
-      : 0,
-
-    // Total Assessment Invitations
-    assessmentIds.length > 0
-      ? db.invitation.count({
-        where: { assessmentId: { in: assessmentIds } },
-      })
-      : 0,
-
-    // Pending Invitations
-    assessmentIds.length > 0
-      ? db.invitation.count({
-        where: {
-          assessmentId: { in: assessmentIds },
-          status: "PENDING",
-        },
-      })
-      : 0,
-
-    // Completed Invitations (Valid InvitationStatus enum: COMPLETED)
-    assessmentIds.length > 0
-      ? db.invitation.count({
-        where: {
-          assessmentId: { in: assessmentIds },
-          status: "COMPLETED",
-        },
-      })
-      : 0,
-
-    // Total Attempts
-    assessmentIds.length > 0
-      ? db.candidateAttempt.count({
-        where: { assessmentId: { in: assessmentIds } },
-      })
-      : 0,
-
-    // In Progress Attempts (Valid CandidateAssessmentStatus enum: IN_PROGRESS)
-    assessmentIds.length > 0
-      ? db.candidateAttempt.count({
-        where: {
-          assessmentId: { in: assessmentIds },
-          status: "IN_PROGRESS",
-        },
-      })
-      : 0,
-
-    // Submitted Attempts (Valid CandidateAssessmentStatus enum: SUBMITTED)
-    assessmentIds.length > 0
-      ? db.candidateAttempt.count({
-        where: {
-          assessmentId: { in: assessmentIds },
-          status: "SUBMITTED",
-        },
-      })
-      : 0,
-
-    // Recent Candidates (Strictly filtered by companyId or companyCandidates)
     companyId
       ? db.candidateProfile.findMany({
           where: {
@@ -156,6 +78,48 @@ async function getDashboardOverviewData({ userId, companyId }, db = prisma) {
         })
       : [],
   ]);
+
+  const assessmentIds = userAssessments.map((a) => a.id);
+  const totalAssessments = userAssessments.length;
+  const activeAssessments = userAssessments.filter(
+    (a) => a.status === "ACTIVE" || a.status === "PUBLISHED"
+  ).length;
+
+  // Wave 2: Aggregate invitation & attempt status counts in single groupBy queries
+  const [parsedResumesCount, invitationCounts, attemptCounts] = await Promise.all([
+    userMailbox?.email
+      ? db.inboundEmailEvent.count({
+          where: {
+            recipientEmail: userMailbox.email,
+            status: "COMPLETED",
+          },
+        })
+      : 0,
+
+    assessmentIds.length > 0
+      ? db.invitation.groupBy({
+          by: ["status"],
+          where: { assessmentId: { in: assessmentIds } },
+          _count: { _all: true },
+        })
+      : [],
+
+    assessmentIds.length > 0
+      ? db.candidateAttempt.groupBy({
+          by: ["status"],
+          where: { assessmentId: { in: assessmentIds } },
+          _count: { _all: true },
+        })
+      : [],
+  ]);
+
+  const totalInvitations = sumGroupedCounts(invitationCounts);
+  const pendingInvitations = sumGroupedCounts(invitationCounts, "PENDING");
+  const completedInvitations = sumGroupedCounts(invitationCounts, "COMPLETED");
+
+  const totalAttempts = sumGroupedCounts(attemptCounts);
+  const inProgressAttempts = sumGroupedCounts(attemptCounts, "IN_PROGRESS");
+  const submittedAttempts = sumGroupedCounts(attemptCounts, "SUBMITTED");
 
   return {
     candidates: {
