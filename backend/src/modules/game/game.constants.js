@@ -162,7 +162,7 @@ const GAME_DIFFICULTY_DURATIONS = Object.freeze({
   sudoku: Object.freeze({ EASY: 2.5, MEDIUM: 4, HARD: 6 }),
   mahjong: Object.freeze({ EASY: 2, MEDIUM: 3, HARD: 4.5 }),
   nqueens: Object.freeze({ EASY: 2.5, MEDIUM: 3.5, HARD: 5 }),
-  pipe: Object.freeze({ EASY: 2, MEDIUM: 3.5, HARD: 5 }),
+  pipe: Object.freeze({ EASY: 2.5, MEDIUM: 3.5, HARD: 5 }),
   card_match: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   maze_escape: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   pattern_memory: Object.freeze({ EASY: 1.5, MEDIUM: 2.5, HARD: 4 }),
