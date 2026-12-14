@@ -28,16 +28,18 @@ const {
  */
 
 const {
+  authRateLimiter,
+  authIpRateLimiter,
   ownerActivationRateLimit,
   ownerActivationTokenLimit,
 } = require("../../middleware/rate-limit.middleware");
 
-router.post("/register", validateRequest(registerSchema), controller.register);
-router.post("/login", validateRequest(loginSchema), controller.login);
-router.post("/refresh-token", validateRequest(refreshTokenSchema), controller.refreshToken);
+router.post("/register", authRateLimiter, validateRequest(registerSchema), controller.register);
+router.post("/login", authRateLimiter, validateRequest(loginSchema), controller.login);
+router.post("/refresh-token", authIpRateLimiter, validateRequest(refreshTokenSchema), controller.refreshToken);
 router.post("/logout", controller.logout);
-router.post("/forgot-password", validateRequest(forgotPasswordSchema), controller.forgotPassword);
-router.post("/reset-password", validateRequest(resetPasswordSchema), controller.resetPassword);
+router.post("/forgot-password", authRateLimiter, validateRequest(forgotPasswordSchema), controller.forgotPassword);
+router.post("/reset-password", authRateLimiter, validateRequest(resetPasswordSchema), controller.resetPassword);
 router.post(
   "/owner/activate",
   ownerActivationRateLimit,
@@ -45,7 +47,7 @@ router.post(
   controller.activateOwner
 );
 router.get("/owner/activate/verify", controller.verifyOwnerActivation);
-router.post("/exchange-ticket/consume", controller.consumeExchangeTicket);
+router.post("/exchange-ticket/consume", authIpRateLimiter, controller.consumeExchangeTicket);
 
 // Protected Routes
 router.use(requireAuth);

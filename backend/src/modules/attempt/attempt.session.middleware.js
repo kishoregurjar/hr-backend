@@ -136,33 +136,7 @@ const requireCandidateVerification = async (req, res, next) => {
       } catch (_invErr) {}
     }
 
-    // 3. Fallback: Check if attemptId or candidateAssessmentId exists in database
-    const attemptId =
-      req.body?.candidateAssessmentId ||
-      req.body?.attemptId ||
-      req.params?.candidateAssessmentId ||
-      req.params?.attemptId ||
-      null;
-
-    if (attemptId && !String(attemptId).startsWith("att_")) {
-      try {
-        const findAttemptFn = (repository.findAttemptById || findAttemptById).bind(repository);
-        const attempt = await findAttemptFn(attemptId);
-        if (attempt) {
-          req.candidateSession = {
-            id: `att_session_${attempt.id}`,
-            candidateId: attempt.candidateId,
-            assessmentId: attempt.assessmentId,
-            candidateAssessmentId: attempt.id,
-            attemptId: attempt.id,
-            expiresAt: attempt.expiresAt,
-          };
-          return next();
-        }
-      } catch (_attErr) {}
-    }
-
-    // 4. If neither session, nor invitation, nor attempt was found, reject
+    // 3. If neither verified session nor valid invitation token was found, reject
     throw createSessionError(
       "Candidate verification session is invalid or missing.",
       VERIFICATION_SESSION_ERROR_CODES.SESSION_NOT_FOUND,

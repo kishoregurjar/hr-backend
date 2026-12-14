@@ -1156,15 +1156,22 @@ async function getResumeProcessingById(
   if (user) {
     const role = user.role;
 
-    const privileged =
-      role === "HR" ||
-      role === "SUPER_ADMIN";
-
-    if (!privileged) {
-      if (
-        role !== "CANDIDATE" ||
-        resume.candidateId !== user.id
-      ) {
+    if (role !== "SUPER_ADMIN") {
+      if (role === "HR") {
+        const userCompanyIds = new Set(
+          [
+            user.companyId,
+            ...(Array.isArray(user.companyMembers) ? user.companyMembers.map((m) => m.companyId) : []),
+          ].filter(Boolean)
+        );
+        if (resume.companyId && userCompanyIds.size > 0 && !userCompanyIds.has(resume.companyId)) {
+          throw createApplicationError(
+            "RESUME_ACCESS_DENIED",
+            "You are not allowed to access this resume",
+            403
+          );
+        }
+      } else if (role !== "CANDIDATE" || resume.candidateId !== user.id) {
         throw createApplicationError(
           "RESUME_ACCESS_DENIED",
           "You are not allowed to access this resume",

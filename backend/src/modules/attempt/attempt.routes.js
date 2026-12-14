@@ -174,6 +174,8 @@ router.use(requireAuth);
 router.get(
   ["/:candidateId/resume", "/candidates/:candidateId/resume"],
   requireAuth,
+  requireRole(AUTH_ROLES.SUPER_ADMIN, AUTH_ROLES.HR),
+  companyContext,
   attemptController.streamCandidateResume
 );
 

@@ -156,6 +156,27 @@ const ownerActivationResendAdminLimit = createRateLimiter({
   message: "Too many activation resend requests.",
 });
 
+const authRateLimiter = createRateLimiter({
+  keyPrefix: "auth-endpoint",
+  limit: Number(process.env.RATE_LIMIT_AUTH_MAX || 25),
+  windowSeconds: 15 * 60,
+  failOpen: true,
+  keyGenerator: (req) => {
+    const email = req.validated?.body?.email || req.body?.email || "";
+    return `${req.ip}:${normalizeEmail(email)}`;
+  },
+  message: "Too many authentication attempts. Please try again later.",
+});
+
+const authIpRateLimiter = createRateLimiter({
+  keyPrefix: "auth-ip",
+  limit: Number(process.env.RATE_LIMIT_AUTH_IP_MAX || 60),
+  windowSeconds: 15 * 60,
+  failOpen: true,
+  keyGenerator: (req) => req.ip,
+  message: "Too many requests. Please try again later.",
+});
+
 module.exports = {
   createRateLimiter,
   otpSendLimiter,
@@ -164,6 +185,8 @@ module.exports = {
   saveAnswerLimiter,
   submitAttemptLimiter,
   adminApiLimiter,
+  authRateLimiter,
+  authIpRateLimiter,
   ownerActivationRateLimit,
   ownerActivationTokenLimit,
   ownerActivationResendCompanyLimit,

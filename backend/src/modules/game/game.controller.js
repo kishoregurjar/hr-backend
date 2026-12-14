@@ -46,20 +46,14 @@ class GameController {
 
   updateGameConfig = asyncHandler(async (req, res) => {
     const { slug } = req.params;
-    let companyId = req.user?.companyId || null;
-
-    if (!companyId && req.user?.id) {
-      const member = await prisma.companyMember.findFirst({
-        where: { userId: req.user.id },
-        select: { companyId: true },
-      });
-      companyId = member?.companyId || null;
-    }
+    const companyId = req.companyId || req.company?.id || req.user?.companyId || null;
 
     if (!companyId) {
-      // Fallback: look up the first company if available
-      const firstCompany = await prisma.company.findFirst();
-      companyId = firstCompany?.id || null;
+      return res.status(StatusCodes.BAD_REQUEST).json({
+        success: false,
+        message: "Active company context is required to update game configuration.",
+        code: "COMPANY_CONTEXT_REQUIRED",
+      });
     }
 
     const updatedGame = await gameService.updateCompanyGameConfig(

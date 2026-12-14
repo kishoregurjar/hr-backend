@@ -4438,21 +4438,6 @@ class AttemptService {
         } catch (_e) { }
       }
 
-      // 5. Fallback: Find most recent IN_PROGRESS or active attempt in database
-      if (!currentAttempt) {
-        try {
-          const attemptModel = tx.candidateAttempt || tx.assessmentAttempt || prisma.candidateAttempt;
-          if (attemptModel) {
-            currentAttempt = await attemptModel.findFirst({
-              where: {
-                status: { in: ["IN_PROGRESS", "NOT_STARTED"] },
-              },
-              orderBy: { startedAt: "desc" },
-            });
-          }
-        } catch (_e) { }
-      }
-
       if (!currentAttempt) {
         throw new NotFoundError(
           "No active assessment attempt found.",
@@ -4465,6 +4450,18 @@ class AttemptService {
         throw new NotFoundError(
           "Assessment attempt could not be locked.",
           ATTEMPT_SUBMIT_ERROR_CODES.ATTEMPT_NOT_FOUND
+        );
+      }
+
+      // Enforce candidate ownership on locked attempt
+      if (
+        candidateSession?.candidateId &&
+        lockedAttempt.candidateId &&
+        lockedAttempt.candidateId !== candidateSession.candidateId
+      ) {
+        throw new ForbiddenError(
+          "You are not authorized to submit this assessment attempt.",
+          "ATTEMPT_OWNERSHIP_DENIED"
         );
       }
 
@@ -4656,17 +4653,27 @@ class AttemptService {
         ? (correctCount / questionsList.length) * 100
         : null;
 
-      // 2. Calculate Games Composite Score
+      // 2. Calculate Games Composite Score (prefer server-stored gameResults over client payload)
       let gameScoreAvg = null;
-      const effectiveGameResults = gameResults || lockedAttempt.gameResults || {};
-      const gameEntries = Object.values(effectiveGameResults).filter((g) => g && typeof g.score === "number");
+      const serverGameResults =
+        lockedAttempt.gameResults && typeof lockedAttempt.gameResults === "object"
+          ? lockedAttempt.gameResults
+          : {};
+      const hasServerGames = Object.keys(serverGameResults).length > 0;
+      const effectiveGameResults = hasServerGames ? serverGameResults : (gameResults || {});
+      const gameEntries = Object.values(effectiveGameResults).filter(
+        (g) => g && typeof g.score === "number" && Number.isFinite(g.score)
+      );
 
       if (gameEntries.length > 0) {
-        const totalGamePoints = gameEntries.reduce((sum, g) => sum + Number(g.score || 0), 0);
+        const totalGamePoints = gameEntries.reduce(
+          (sum, g) => sum + Math.min(100, Math.max(0, Number(g.score || 0))),
+          0
+        );
         gameScoreAvg = totalGamePoints / gameEntries.length;
       }
 
-      // 3. Compute Weighted Hybrid Final Percentage
+      // 3. Compute Weighted Hybrid Final Percentage (never trust raw clientScore override)
       let finalPercentage = 0;
       const quizWeight = Number(attempt.assessment?.quizWeight || 40);
       const gameWeight = Number(attempt.assessment?.gameWeight || 60);
@@ -4677,8 +4684,6 @@ class AttemptService {
         finalPercentage = quizPercentage;
       } else if (gameScoreAvg !== null) {
         finalPercentage = gameScoreAvg;
-      } else if (typeof clientScore === "number") {
-        finalPercentage = clientScore;
       } else {
         finalPercentage = maximumScore > 0 ? (score.finalScore / maximumScore) * 100 : 0;
       }

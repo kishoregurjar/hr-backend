@@ -1387,7 +1387,7 @@ function startBackgroundSync(userId, dateRangeOptions = null, targetCompanyId = 
  * Downloads directly from Gmail/Google Drive into memory and streams to browser.
  * Zero local disk usage. Zero Supabase bucket storage required.
  */
-async function getCandidateResumeStream({ candidateId, user }) {
+async function getCandidateResumeStream({ candidateId, user, companyId = null }) {
   if (!candidateId) {
     throw badRequest("Candidate ID is required", "CANDIDATE_ID_REQUIRED");
   }
@@ -1404,6 +1404,23 @@ async function getCandidateResumeStream({ candidateId, user }) {
 
   if (!candidate) {
     throw notFound("Candidate profile not found", "CANDIDATE_NOT_FOUND");
+  }
+
+  // Enforce multi-tenant isolation unless SUPER_ADMIN
+  if (user?.role !== "SUPER_ADMIN" && candidate.companyId) {
+    const allowedCompanyIds = new Set(
+      [
+        companyId,
+        user?.companyId,
+        ...(Array.isArray(user?.companyMembers) ? user.companyMembers.map((m) => m.companyId) : []),
+      ].filter(Boolean)
+    );
+    if (!allowedCompanyIds.has(candidate.companyId)) {
+      throw badRequest(
+        "You are not authorized to access this candidate's resume.",
+        "CROSS_TENANT_RESUME_DENIED"
+      );
+    }
   }
 
   // 2. Resolve providerMessageId & attachment metadata
@@ -1482,23 +1499,18 @@ async function getCandidateResumeStream({ candidateId, user }) {
     mailbox = await repository.findMailboxByUserId(user.id);
   }
 
-  if (!mailbox?.refreshToken && candidate.companyId) {
+  if (!mailbox?.refreshToken && (companyId || candidate.companyId)) {
+    const targetCompanyId = companyId || candidate.companyId;
     const member = await prisma.companyMember.findFirst({
-      where: { companyId: candidate.companyId, user: { mailbox: { isNot: null } } },
+      where: { companyId: targetCompanyId, user: { mailbox: { isNot: null } } },
       include: { user: { include: { mailbox: true } } },
     });
     mailbox = member?.user?.mailbox;
   }
 
   if (!mailbox?.refreshToken) {
-    mailbox = await prisma.userMailbox.findFirst({
-      where: { isSyncActive: true, refreshToken: { not: "" } },
-    });
-  }
-
-  if (!mailbox?.refreshToken) {
     throw badRequest(
-      "No active Google Mailbox connected. Please connect your Gmail account to stream candidate resumes.",
+      "No active Google Mailbox connected for this company. Please connect your Gmail account to stream candidate resumes.",
       "MAILBOX_NOT_CONNECTED"
     );
   }

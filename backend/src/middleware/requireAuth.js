@@ -5,6 +5,8 @@ const { AppError } = require("../utils/app-error");
 
 const userCache = new Map();
 const USER_CACHE_TTL = 60 * 1000; // 60 seconds
+const MAX_USER_CACHE_SIZE = 5000;
+const revokedBeforeMap = new Map(); // userId -> unix timestamp (seconds)
 
 const getCachedUser = async (userId) => {
   const cached = userCache.get(userId);
@@ -13,6 +15,10 @@ const getCachedUser = async (userId) => {
   }
   const user = await authRepository.findUserById(userId);
   if (user) {
+    if (userCache.size >= MAX_USER_CACHE_SIZE) {
+      const oldestKey = userCache.keys().next().value;
+      if (oldestKey !== undefined) userCache.delete(oldestKey);
+    }
     userCache.set(userId, { user, expiresAt: Date.now() + USER_CACHE_TTL });
   }
   return user;
@@ -24,6 +30,12 @@ const clearUserCache = (userId) => {
   } else {
     userCache.clear();
   }
+};
+
+const revokeUserTokens = (userId) => {
+  if (!userId) return;
+  clearUserCache(userId);
+  revokedBeforeMap.set(userId, Math.floor(Date.now() / 1000) + 1);
 };
 
 /**
@@ -53,6 +65,11 @@ const requireAuth = async (req, res, next) => {
     }
 
     const payload = verifyAccessToken(token);
+
+    const revokedBeforeSec = revokedBeforeMap.get(payload.sub);
+    if (revokedBeforeSec && (!payload.iat || payload.iat < revokedBeforeSec)) {
+      throw new UnauthorizedError("Session has been revoked. Please login again.", "TOKEN_REVOKED");
+    }
 
     const user = await getCachedUser(payload.sub);
     if (!user) {
@@ -119,5 +136,6 @@ const requireAuth = async (req, res, next) => {
 module.exports = requireAuth;
 module.exports.requireAuth = requireAuth;
 module.exports.clearUserCache = clearUserCache;
+module.exports.revokeUserTokens = revokeUserTokens;
 
 module.exports.clearCache = clearUserCache;

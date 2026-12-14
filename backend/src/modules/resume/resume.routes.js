@@ -8,6 +8,7 @@ const constants = require("./resume.constants");
 
 const requireAuth = require("../../middleware/requireAuth");
 const requireRole = require("../../middleware/requireRole");
+const { companyContext } = require("../company/company.context.middleware");
 
 const router = express.Router();
 
@@ -58,6 +59,7 @@ router.post(
   "/",
   requireAuth,
   requireRole("HR", "SUPER_ADMIN"),
+  companyContext,
   upload.single(constants.RESUME_FILE_FIELD_NAME),
   controller.uploadResume
 );

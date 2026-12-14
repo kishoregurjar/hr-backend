@@ -25,11 +25,13 @@ class AuthMapper {
       data.name ||
       null;
 
+    const safeRole = data.role === "CANDIDATE" ? "CANDIDATE" : "HR";
+
     return {
       email: data.email ? data.email.toLowerCase().trim() : data.email,
       password: data.password,
       name,
-      role: data.role || "HR",
+      role: safeRole,
     };
   }
 

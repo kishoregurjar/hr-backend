@@ -22,7 +22,7 @@ const registerSchema = z.object({
     lastName: name,
     email,
     password,
-    role: z.enum(["SUPER_ADMIN", "HR", "CANDIDATE"]).optional(),
+    role: z.enum(["HR", "CANDIDATE"]).optional(),
   }),
 });
 

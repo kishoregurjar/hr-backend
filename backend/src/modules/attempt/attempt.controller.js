@@ -966,10 +966,12 @@ class AttemptController {
   streamCandidateResume = asyncHandler(async (req, res) => {
     const { candidateId } = req.params;
     const user = req.user;
+    const companyId = req.companyId || req.company?.id || req.user?.companyId || null;
 
     const { buffer, fileName, mimeType } = await mailboxService.getCandidateResumeStream({
       candidateId,
       user,
+      companyId,
     });
 
     res.setHeader("Content-Type", mimeType);

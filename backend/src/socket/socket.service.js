@@ -2,6 +2,7 @@
 
 const { Server } = require("socket.io");
 const logger = require("../config/logger");
+const corsOptions = require("../config/cors");
 const socketMiddleware = require("./socket.middleware");
 
 class SocketService {
@@ -21,7 +22,7 @@ class SocketService {
 
     this.io = new Server(httpServer, {
       cors: {
-        origin: true,
+        origin: corsOptions.origin,
         credentials: true,
       },
       pingTimeout: 60000,

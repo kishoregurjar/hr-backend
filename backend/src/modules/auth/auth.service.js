@@ -15,6 +15,7 @@ const crypto = require("crypto");
 const { sendEmail } = require("../../utils/email");
 const { resolveTenantFromRequest } = require("../company/company.tenant-resolver");
 const { buildCompanyTenantUrl } = require("../../utils/tenant-url");
+const { revokeUserTokens } = require("../../middleware/requireAuth");
 
 const { prisma } = require("../../config/prisma");
 
@@ -401,6 +402,7 @@ class AuthService {
       await authRepository.incrementTokenVersion(tx, userId);
       await authRepository.revokeAllUserRefreshTokens(tx, userId);
     });
+    revokeUserTokens(userId);
 
     return {
       message: "Logged out from all devices successfully.",
@@ -428,6 +430,7 @@ class AuthService {
       await authRepository.updatePassword(tx, userId, hashedNewPassword);
       await authRepository.revokeAllUserRefreshTokens(tx, userId);
     });
+    revokeUserTokens(userId);
 
     return {
       message: "Password changed successfully. Please login again.",
@@ -505,6 +508,7 @@ class AuthService {
       await authRepository.invalidateExistingPasswordResetTokens(tx, resetToken.userId);
       await authRepository.revokeAllUserRefreshTokens(tx, resetToken.userId);
     });
+    revokeUserTokens(resetToken.userId);
 
     return {
       message: "Password reset successful. Please login with your new password.",

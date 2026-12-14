@@ -10,12 +10,24 @@ const notificationService = require("./notification.service");
  */
 const getAuthContext = (req) => {
   const userId = req.user?.id || null;
+  const headerCompanyId = req.headers["x-company-id"] || req.headers["X-Company-Id"] || null;
+
+  let validatedHeaderCompanyId = null;
+  if (headerCompanyId) {
+    const isSuperAdmin = req.user?.role === "SUPER_ADMIN";
+    const memberCompanyIds = Array.isArray(req.user?.companyMembers)
+      ? req.user.companyMembers.map((m) => m.companyId)
+      : [];
+    if (isSuperAdmin || memberCompanyIds.includes(headerCompanyId) || req.user?.companyId === headerCompanyId) {
+      validatedHeaderCompanyId = headerCompanyId;
+    }
+  }
+
   const companyId =
+    validatedHeaderCompanyId ||
     req.user?.companyId ||
-    req.headers["x-company-id"] ||
-    req.headers["X-Company-Id"] ||
-    req.user?.companyMembers?.[0]?.companyId ||
     req.companyId ||
+    req.user?.companyMembers?.[0]?.companyId ||
     null;
 
   return { userId, companyId };

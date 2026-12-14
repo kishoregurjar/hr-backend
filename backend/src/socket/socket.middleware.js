@@ -56,12 +56,16 @@ const socketMiddleware = async (socket, next) => {
       return next();
     }
 
-    // Tenant HR, Admin, Owner: Resolve exact company membership and subscription status
+    // Tenant HR, Admin, Owner: Resolve exact company membership, user status, and subscription status
     let member = null;
     try {
       member = await prisma.companyMember.findFirst({
-        where: { userId: decodedUser.sub },
+        where: {
+          userId: decodedUser.sub,
+          ...(decodedUser.companyId ? { companyId: decodedUser.companyId } : {}),
+        },
         include: {
+          user: { select: { status: true } },
           company: {
             select: {
               id: true,
@@ -80,6 +84,12 @@ const socketMiddleware = async (socket, next) => {
       }
     } catch (e) {
       logger.error("Error fetching company context for socket:", e);
+    }
+
+    if (member?.user?.status && member.user.status !== "ACTIVE") {
+      const err = new Error("ACCOUNT_DEACTIVATED: User account is not active.");
+      err.data = { code: "ACCOUNT_DEACTIVATED" };
+      return next(err);
     }
 
     if (!member || !member.company) {

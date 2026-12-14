@@ -143,6 +143,7 @@ router.delete(
 
 router.post(
   "/candidate-assessments/:candidateAssessmentId/finalize",
+  requireRole(AUTH_ROLES.CANDIDATE, AUTH_ROLES.HR, AUTH_ROLES.SUPER_ADMIN),
   controller.finalizeAssessment
 );
 
