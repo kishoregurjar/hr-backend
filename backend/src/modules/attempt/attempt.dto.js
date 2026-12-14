@@ -911,7 +911,8 @@ const toHRAttemptListResponse = (attempt) => {
               (gKey.includes("zip") && dKey.includes("zip")) ||
               (gKey.includes("tango") && dKey.includes("tango")) ||
               (gKey.includes("sudoku") && dKey.includes("sudoku")) ||
-              (gKey.includes("mahjong") && dKey.includes("mahjong"))
+              (gKey.includes("mahjong") && dKey.includes("mahjong")) ||
+              (gKey.includes("pipe") && dKey.includes("pipe"))
             );
           });
           if (!alreadyExists) {
@@ -921,8 +922,8 @@ const toHRAttemptListResponse = (attempt) => {
               metrics: g,
               game: {
                 id: g.gameId || key || `game-${idx}`,
-                name: g.title || g.name || (gKey.includes("queen") ? "N-Queens Spatial Logic" : g.slug || "Cognitive Game"),
-                code: g.slug || g.code || (gKey.includes("queen") ? "N_QUEENS" : "GAME"),
+                name: g.title || g.name || (gKey.includes("queen") ? "N-Queens Spatial Logic" : gKey.includes("pipe") ? "Pipe Puzzle" : g.slug || "Cognitive Game"),
+                code: g.slug || g.code || (gKey.includes("queen") ? "N_QUEENS" : gKey.includes("pipe") ? "PIPE_PUZZLE" : "GAME"),
               },
             });
           }

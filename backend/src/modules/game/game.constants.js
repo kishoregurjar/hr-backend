@@ -6,6 +6,7 @@ const GAME_SLUGS = Object.freeze({
   SUDOKU: "sudoku",
   MAHJONG: "mahjong",
   N_QUEENS: "n-queens",
+  PIPE_PUZZLE: "pipe-puzzle",
 });
 
 const GAME_CODES = Object.freeze({
@@ -14,6 +15,7 @@ const GAME_CODES = Object.freeze({
   MINI_SUDOKU: "MINI_SUDOKU",
   MAHJONG_TILE_MATCH: "MAHJONG_TILE_MATCH",
   N_QUEENS: "N_QUEENS",
+  PIPE_PUZZLE: "PIPE_PUZZLE",
 });
 
 const GAMES_METADATA = Object.freeze([
@@ -114,6 +116,25 @@ const GAMES_METADATA = Object.freeze([
       difficulty: "medium",
     },
   }),
+  Object.freeze({
+    id: "game_pipe_puzzle",
+    code: GAME_CODES.PIPE_PUZZLE,
+    slug: GAME_SLUGS.PIPE_PUZZLE,
+    name: "Pipe Puzzle",
+    title: "Pipe Puzzle Spatial Logic",
+    description:
+      "Swap movable pipe tiles to build a continuous path connecting start and end endpoints before time expires.",
+    category: "COGNITIVE",
+    difficulty: "Medium",
+    duration: 4,
+    skill: "Spatial Scanning & Logical Deduction",
+    scoringMetric: "Completion Accuracy & Speed",
+    supportedDifficulties: ["EASY", "MEDIUM", "HARD"],
+    config: {
+      gridSize: 5,
+      difficulty: "medium",
+    },
+  }),
 ]);
 
 const getCanonicalGameCode = (input) => {
@@ -131,6 +152,7 @@ const getCanonicalGameCode = (input) => {
   if (str.includes("sudoku")) return GAME_CODES.MINI_SUDOKU;
   if (str.includes("mahjong")) return GAME_CODES.MAHJONG_TILE_MATCH;
   if (str.includes("queen")) return GAME_CODES.N_QUEENS;
+  if (str.includes("pipe")) return GAME_CODES.PIPE_PUZZLE;
   return null;
 };
 
@@ -140,6 +162,7 @@ const GAME_DIFFICULTY_DURATIONS = Object.freeze({
   sudoku: Object.freeze({ EASY: 2.5, MEDIUM: 4, HARD: 6 }),
   mahjong: Object.freeze({ EASY: 2, MEDIUM: 3, HARD: 4.5 }),
   nqueens: Object.freeze({ EASY: 2.5, MEDIUM: 3.5, HARD: 5 }),
+  pipe: Object.freeze({ EASY: 2, MEDIUM: 3.5, HARD: 5 }),
   card_match: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   maze_escape: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   pattern_memory: Object.freeze({ EASY: 1.5, MEDIUM: 2.5, HARD: 4 }),
@@ -153,6 +176,7 @@ const getGameDurationForDifficulty = (gameSlugOrId, difficulty = "MEDIUM") => {
   else if (code === GAME_CODES.MINI_SUDOKU) key = "sudoku";
   else if (code === GAME_CODES.MAHJONG_TILE_MATCH) key = "mahjong";
   else if (code === GAME_CODES.N_QUEENS) key = "nqueens";
+  else if (code === GAME_CODES.PIPE_PUZZLE) key = "pipe";
 
   const table = GAME_DIFFICULTY_DURATIONS[key];
   if (table && typeof table[diff] === "number") {

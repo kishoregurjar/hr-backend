@@ -11,6 +11,7 @@ const zipEngine = require("./engines/zipEngine");
 const tangoEngine = require("./engines/tangoEngine");
 const sudokuEngine = require("./engines/sudokuEngine");
 const mahjongEngine = require("./engines/mahjongEngine");
+const pipePuzzleEngine = require("./engines/pipePuzzleEngine");
 
 class GameService {
   async getAllGames(companyId = null) {
@@ -216,6 +217,11 @@ class GameService {
           maxShuffles: config.maxShuffles ?? 3,
         };
 
+      case GAME_SLUGS.PIPE_PUZZLE:
+      case "pipe_puzzle":
+      case "pipe":
+        return pipePuzzleEngine.generatePipePuzzle(config);
+
       default:
         throw new BadRequestError(`Unsupported game type: ${slug}`);
     }
@@ -241,6 +247,11 @@ class GameService {
       case GAME_SLUGS.MAHJONG:
       case "mahjong-tile-match":
         return mahjongEngine.verifyMahjong(solution, gameData);
+
+      case GAME_SLUGS.PIPE_PUZZLE:
+      case "pipe_puzzle":
+      case "pipe":
+        return pipePuzzleEngine.verifyPipePuzzle(solution, gameData);
 
       default:
         throw new BadRequestError(`Unsupported game type: ${slug}`);

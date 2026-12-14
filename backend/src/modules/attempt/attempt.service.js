@@ -4841,6 +4841,9 @@ class AttemptService {
                 if (searchKey.includes("mahjong") || cleanSlug.includes("mahjong") || cleanTitle.includes("mahjong")) {
                   if (bgCode.includes("mahjong") || bgName.includes("mahjong")) return true;
                 }
+                if (searchKey.includes("pipe") || cleanSlug.includes("pipe") || cleanTitle.includes("pipe")) {
+                  if (bgCode.includes("pipe") || bgName.includes("pipe")) return true;
+                }
 
                 // 4. Substring contains match
                 return (

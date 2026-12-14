@@ -598,6 +598,7 @@ class AssessmentRepository {
             MINI_SUDOKU: "Mini Sudoku",
             MAHJONG_TILE_MATCH: "Mahjong Tile Match",
             N_QUEENS: "N-Queens Spatial Logic",
+            PIPE_PUZZLE: "Pipe Puzzle",
           };
           createdGame = await db.game.create({
             data: {
