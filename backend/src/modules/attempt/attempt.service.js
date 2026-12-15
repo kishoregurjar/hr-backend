@@ -4844,6 +4844,9 @@ class AttemptService {
                 if (searchKey.includes("pipe") || cleanSlug.includes("pipe") || cleanTitle.includes("pipe")) {
                   if (bgCode.includes("pipe") || bgName.includes("pipe")) return true;
                 }
+                if (searchKey.includes("sum") || cleanSlug.includes("sum") || cleanTitle.includes("sum")) {
+                  if (bgCode.includes("sum") || bgName.includes("sum")) return true;
+                }
 
                 // 4. Substring contains match
                 return (

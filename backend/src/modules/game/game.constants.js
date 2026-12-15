@@ -7,6 +7,7 @@ const GAME_SLUGS = Object.freeze({
   MAHJONG: "mahjong",
   N_QUEENS: "n-queens",
   PIPE_PUZZLE: "pipe-puzzle",
+  SUM_MERGE: "sum-merge",
 });
 
 const GAME_CODES = Object.freeze({
@@ -16,6 +17,7 @@ const GAME_CODES = Object.freeze({
   MAHJONG_TILE_MATCH: "MAHJONG_TILE_MATCH",
   N_QUEENS: "N_QUEENS",
   PIPE_PUZZLE: "PIPE_PUZZLE",
+  SUM_MERGE: "SUM_MERGE",
 });
 
 const GAMES_METADATA = Object.freeze([
@@ -135,6 +137,25 @@ const GAMES_METADATA = Object.freeze([
       difficulty: "medium",
     },
   }),
+  Object.freeze({
+    id: "game_sum_merge",
+    code: GAME_CODES.SUM_MERGE,
+    slug: GAME_SLUGS.SUM_MERGE,
+    name: "Sum Merge",
+    title: "Sum Merge Number Logic",
+    description:
+      "Merge equal orthogonal neighbours on a grid until one final sum tile remains before time expires.",
+    category: "COGNITIVE",
+    difficulty: "Medium",
+    duration: 4,
+    skill: "Numerical Planning & Forward Thinking",
+    scoringMetric: "Completion Accuracy & Speed",
+    supportedDifficulties: ["EASY", "MEDIUM", "HARD"],
+    config: {
+      size: 4,
+      difficulty: "medium",
+    },
+  }),
 ]);
 
 const getCanonicalGameCode = (input) => {
@@ -153,6 +174,7 @@ const getCanonicalGameCode = (input) => {
   if (str.includes("mahjong")) return GAME_CODES.MAHJONG_TILE_MATCH;
   if (str.includes("queen")) return GAME_CODES.N_QUEENS;
   if (str.includes("pipe")) return GAME_CODES.PIPE_PUZZLE;
+  if (str.includes("sum")) return GAME_CODES.SUM_MERGE;
   return null;
 };
 
@@ -163,6 +185,7 @@ const GAME_DIFFICULTY_DURATIONS = Object.freeze({
   mahjong: Object.freeze({ EASY: 2, MEDIUM: 3, HARD: 4.5 }),
   nqueens: Object.freeze({ EASY: 2.5, MEDIUM: 3.5, HARD: 5 }),
   pipe: Object.freeze({ EASY: 2.5, MEDIUM: 3.5, HARD: 5 }),
+  sum_merge: Object.freeze({ EASY: 2.5, MEDIUM: 4, HARD: 5.5 }),
   card_match: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   maze_escape: Object.freeze({ EASY: 1, MEDIUM: 1.5, HARD: 2.5 }),
   pattern_memory: Object.freeze({ EASY: 1.5, MEDIUM: 2.5, HARD: 4 }),
@@ -177,6 +200,7 @@ const getGameDurationForDifficulty = (gameSlugOrId, difficulty = "MEDIUM") => {
   else if (code === GAME_CODES.MAHJONG_TILE_MATCH) key = "mahjong";
   else if (code === GAME_CODES.N_QUEENS) key = "nqueens";
   else if (code === GAME_CODES.PIPE_PUZZLE) key = "pipe";
+  else if (code === GAME_CODES.SUM_MERGE) key = "sum_merge";
 
   const table = GAME_DIFFICULTY_DURATIONS[key];
   if (table && typeof table[diff] === "number") {

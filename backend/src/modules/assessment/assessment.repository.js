@@ -599,6 +599,7 @@ class AssessmentRepository {
             MAHJONG_TILE_MATCH: "Mahjong Tile Match",
             N_QUEENS: "N-Queens Spatial Logic",
             PIPE_PUZZLE: "Pipe Puzzle",
+            SUM_MERGE: "Sum Merge",
           };
           createdGame = await db.game.create({
             data: {
