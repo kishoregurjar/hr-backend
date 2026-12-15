@@ -109,6 +109,7 @@ test("registered games include all 4 production engines", () => {
   assert.ok(slugs.includes("n-queens"));
   assert.ok(slugs.includes("pipe-puzzle"));
   assert.ok(slugs.includes("sum-merge"));
+  assert.ok(slugs.includes("sliding-puzzle"));
 
   for (const game of games) {
     const engine = registry.getGameEngine(game.slug);

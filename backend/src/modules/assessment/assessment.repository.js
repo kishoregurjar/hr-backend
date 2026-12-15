@@ -600,6 +600,7 @@ class AssessmentRepository {
             N_QUEENS: "N-Queens Spatial Logic",
             PIPE_PUZZLE: "Pipe Puzzle",
             SUM_MERGE: "Sum Merge",
+            SLIDING_PUZZLE: "Sliding Puzzle",
           };
           createdGame = await db.game.create({
             data: {

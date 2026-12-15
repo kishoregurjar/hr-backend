@@ -7,6 +7,7 @@ const mahjongTileMatchEngine = require("./game.mahjong-tile-match.engine");
 const nQueensEngine = require("./game.n-queens.engine");
 const pipePuzzleEngine = require("./game.pipe-puzzle.engine");
 const sumMergeEngine = require("./game.sum-merge.engine");
+const slidingPuzzleEngine = require("./game.sliding-puzzle.engine");
 
 const { validateGameDefinition } = require("./game.engine.validator");
 const { GAME_ENGINE_CONSTANTS } = require("./game.engine.constants");
@@ -20,6 +21,7 @@ const GAME_CODES = Object.freeze({
   N_QUEENS: "N_QUEENS",
   PIPE_PUZZLE: "PIPE_PUZZLE",
   SUM_MERGE: "SUM_MERGE",
+  SLIDING_PUZZLE: "SLIDING_PUZZLE",
 });
 
 const RAW_GAME_DEFINITIONS = [
@@ -64,6 +66,12 @@ const RAW_GAME_DEFINITIONS = [
     code: "SUM_MERGE",
     version: sumMergeEngine.version || 1,
     engine: sumMergeEngine,
+  },
+  {
+    slug: "sliding-puzzle",
+    code: "SLIDING_PUZZLE",
+    version: slidingPuzzleEngine.version || 1,
+    engine: slidingPuzzleEngine,
   },
 ];
 

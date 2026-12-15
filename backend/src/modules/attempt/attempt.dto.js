@@ -913,7 +913,8 @@ const toHRAttemptListResponse = (attempt) => {
               (gKey.includes("sudoku") && dKey.includes("sudoku")) ||
               (gKey.includes("mahjong") && dKey.includes("mahjong")) ||
               (gKey.includes("pipe") && dKey.includes("pipe")) ||
-              (gKey.includes("sum") && dKey.includes("sum"))
+              (gKey.includes("sum") && dKey.includes("sum")) ||
+              (gKey.includes("sliding") && dKey.includes("sliding"))
             );
           });
           if (!alreadyExists) {
@@ -923,8 +924,8 @@ const toHRAttemptListResponse = (attempt) => {
               metrics: g,
               game: {
                 id: g.gameId || key || `game-${idx}`,
-                name: g.title || g.name || (gKey.includes("queen") ? "N-Queens Spatial Logic" : gKey.includes("pipe") ? "Pipe Puzzle" : gKey.includes("sum") ? "Sum Merge" : g.slug || "Cognitive Game"),
-                code: g.slug || g.code || (gKey.includes("queen") ? "N_QUEENS" : gKey.includes("pipe") ? "PIPE_PUZZLE" : gKey.includes("sum") ? "SUM_MERGE" : "GAME"),
+                name: g.title || g.name || (gKey.includes("queen") ? "N-Queens Spatial Logic" : gKey.includes("pipe") ? "Pipe Puzzle" : gKey.includes("sum") ? "Sum Merge" : gKey.includes("sliding") ? "Sliding Puzzle" : g.slug || "Cognitive Game"),
+                code: g.slug || g.code || (gKey.includes("queen") ? "N_QUEENS" : gKey.includes("pipe") ? "PIPE_PUZZLE" : gKey.includes("sum") ? "SUM_MERGE" : gKey.includes("sliding") ? "SLIDING_PUZZLE" : "GAME"),
               },
             });
           }

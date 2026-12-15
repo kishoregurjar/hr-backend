@@ -4847,6 +4847,9 @@ class AttemptService {
                 if (searchKey.includes("sum") || cleanSlug.includes("sum") || cleanTitle.includes("sum")) {
                   if (bgCode.includes("sum") || bgName.includes("sum")) return true;
                 }
+                if (searchKey.includes("sliding") || cleanSlug.includes("sliding") || cleanTitle.includes("sliding")) {
+                  if (bgCode.includes("sliding") || bgName.includes("sliding")) return true;
+                }
 
                 // 4. Substring contains match
                 return (
